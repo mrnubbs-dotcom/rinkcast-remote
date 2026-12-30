@@ -165,7 +165,12 @@ function got(j) {
 
 // ---- Bluetooth (Chrome on Android, Bluefy on iPhone) ----
 const SVC = '8e7f1a00-4c1b-4f6e-9d3a-2b7c5e0a1f10', CMD = '8e7f1a01-4c1b-4f6e-9d3a-2b7c5e0a1f10', ST = '8e7f1a02-4c1b-4f6e-9d3a-2b7c5e0a1f10';
-let btDev = null, btCmd = null, btBuf = [], btTries = 0;
+let btDev = null, btCmd = null, btBuf = [], btTries = 0, btLogoAsked = 0;
+const btLogo = JSON.parse(localStorage.getItem('rlogo') || '{}');
+function btAskLogos() {   // at most every 20 s; logos are kept on the phone
+  if (!btCmd || performance.now() - btLogoAsked < 20000) return;
+  btLogoAsked = performance.now(); btSend('c=logos').catch(() => {});
+}
 function btMsg(t, showBox) { $('status').className = 'status off'; $('conn').textContent = t; $('bt').classList.toggle('hide', !showBox) }
 async function btSend(q) {
   if (!btCmd) { btMsg('Not connected. Tap Connect.', true); return }
@@ -191,7 +196,9 @@ async function btSetup() {
     const all = new Uint8Array(btBuf.reduce((n, b) => n + b.length, 0)); let o = 0;
     for (const b of btBuf) { all.set(b, o); o += b.length }
     btBuf = [];
-    try { got(JSON.parse(new TextDecoder().decode(all))); localStorage.setItem('rk', K); $('bt').classList.add('hide') } catch (e) {}   // joined mid-message: wait for the next
+    let j = null; try { j = JSON.parse(new TextDecoder().decode(all)) } catch (e) { return }   // joined mid-message: wait for the next
+    if (j.logos) { Object.assign(btLogo, j.logos); try { localStorage.setItem('rlogo', JSON.stringify(btLogo)) } catch (e) {} if (s) render(); return }
+    got(j); localStorage.setItem('rk', K); $('bt').classList.add('hide');
   });
   await st.startNotifications();
   btCmd = await srv.getCharacteristic(CMD);
@@ -220,10 +227,12 @@ const badges = [];
 function badge(t) { const b = el('div', 'badge'); b.dataset.t = t; badges.push(b); return b }
 function drawBadges() {
   for (const b of badges) {
-    const d = s[b.dataset.t], key = d.logo ? 'L' + d.name : d.name + d.color;
+    const t = b.dataset.t, d = s[t], bl = BT && btLogo[t] && btLogo[t].name === d.name ? btLogo[t].png : null;
+    if (BT && d.logo && !bl) btAskLogos();
+    const key = d.logo && (!BT || bl) ? 'L' + d.name : d.name + d.color;
     if (b.dataset.key === key) continue;
     b.dataset.key = key; b.style.background = d.color; b.replaceChildren();
-    if (d.logo && !BT) { const i = el('img'); i.src = 'logo/' + b.dataset.t + '?k=' + encodeURIComponent(K) + '&v=' + encodeURIComponent(d.name); b.append(i) }
+    if (d.logo && (!BT || bl)) { const i = el('img'); i.src = bl ? 'data:image/png;base64,' + bl : 'logo/' + t + '?k=' + encodeURIComponent(K) + '&v=' + encodeURIComponent(d.name); b.append(i) }
     else b.textContent = d.name.slice(0, 3).toUpperCase();
   }
 }
