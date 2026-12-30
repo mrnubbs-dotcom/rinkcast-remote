@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12161E">
+<title>RinkCast scoreboard</title>
+<style>
+:root{--bg:#12161E;--panel:#1A202B;--field:#232A37;--key:#2F3747;--line:#2A3140;--text:#F3F5F9;--dim:#8E97A8;--blue:#3D7BFF;--green:#22B07D;--amber:#FFA91F;--red:#FF3B30}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.3 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;padding-bottom:32px}
+button,select{font:inherit;color:var(--text);background:var(--key);border:0;border-radius:12px;min-height:48px;font-weight:650;touch-action:manipulation}
+button:active{filter:brightness(1.3)}
+button:disabled{opacity:.3}
+/* top: status, scorebug, tabs: always visible */
+.top{position:sticky;top:0;z-index:2;background:var(--bg);padding:max(10px,env(safe-area-inset-top)) 12px 0;border-bottom:1px solid var(--line)}
+.status{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.status.off .dot{background:var(--red)}
+.status span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status button{min-height:36px;padding:0 14px;font-size:14px}
+.bug{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 8px}
+.side{display:flex;align-items:center;gap:8px}
+.side.away{flex-direction:row-reverse}
+.badge{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;overflow:hidden;flex:none}
+.badge img{width:100%;height:100%;object-fit:contain;padding:3px}
+.side b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.mid{text-align:center;line-height:1.1}
+.mid small{display:block;color:var(--dim);font-weight:700;font-size:13px}
+.mid strong{font-size:24px;font-variant-numeric:tabular-nums}
+.run .mid strong{color:var(--green)}
+.tabs{display:flex}
+.tabs button{flex:1;background:none;border-radius:0;min-height:44px;color:var(--dim);font-weight:600;box-shadow:inset 0 -3px 0 transparent}
+.tabs button.on{color:var(--text);box-shadow:inset 0 -3px 0 var(--blue)}
+/* panels */
+.pane{padding:6px 12px 0}
+.pane.hide{display:none}
+h3{font-size:15px;font-weight:700;margin:18px 0 10px;display:flex;align-items:center;justify-content:space-between}
+h3 small{color:var(--dim);font-weight:500;font-size:13px}
+.line{display:grid;grid-template-columns:1fr 72px 56px 56px;align-items:center;gap:10px;margin-bottom:10px}
+.who{display:flex;align-items:center;gap:10px;font-weight:600;min-width:0}
+.who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .badge{width:32px;height:32px;font-size:10px;border-radius:7px}
+.val{height:52px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.round{width:56px;height:56px;border-radius:50%;font-size:26px;font-weight:500;padding:0}
+.round.plus{background:var(--green);color:#fff}
+.round.soft{background:var(--key)}
+.big{display:grid;place-items:center;height:96px;border-radius:16px;background:var(--panel);font-size:60px;font-weight:700;font-variant-numeric:tabular-nums;margin:12px 0}
+.run .big{color:var(--green)}
+.nudge{display:grid;grid-template-columns:84px repeat(4,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.nudge label{color:var(--dim);font-weight:600}
+.wide{width:100%;min-height:60px;font-size:19px}
+.goalkey{width:100%;min-height:64px;margin-top:8px;background:var(--red);color:#fff;font-size:24px;font-weight:800;letter-spacing:2px}
+.gcard{margin-top:8px;padding:10px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--red)}
+.gcard.hide{display:none}
+.gh{font-weight:700;margin-bottom:8px}
+.gteams{display:flex;gap:8px;margin-top:8px}
+.gteams button{flex:1;min-height:56px;font-size:18px}
+.gteams button.hide{display:none}
+.nogoal{color:var(--red)}
+.go{background:var(--green);color:#fff}
+.stop{background:rgba(34,176,125,.16);box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{flex:1;min-width:56px;border-radius:24px;min-height:48px}
+.chips button.on{background:var(--blue);color:#fff}
+.pen{display:grid;grid-template-columns:1fr 70px 52px;align-items:center;gap:10px;margin-bottom:8px}
+.pen .n{height:48px;border-radius:12px;background:var(--field);display:flex;align-items:center;padding:0 14px;font-weight:700}
+.pen .n small{color:var(--dim);font-weight:500;margin-left:6px}
+.pen .left{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.pen .del{min-height:48px;color:var(--red);font-size:20px;padding:0}
+.add{display:grid;grid-template-columns:1fr 104px 84px;gap:8px}
+.scorer{background:var(--panel);border-radius:14px;padding:12px;margin:-2px 0 12px;animation:drop .2s ease-out}
+.scorer.hide{display:none}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+.sch{font-weight:700;margin-bottom:8px}
+.scorer .roster button{min-height:48px;min-width:56px;font-size:17px}
+.add2{display:grid;grid-template-columns:1fr 120px 76px;gap:8px;margin-top:10px}
+.add input,.add2 input{width:100%;font:inherit;font-size:20px;font-weight:700;padding:0 14px;height:52px;border-radius:12px;border:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);color:var(--text)}
+.add select{height:52px;padding:0 10px;-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center}
+.add .ok,.add2 .ok{background:var(--blue);color:#fff;height:52px}
+.roster{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+.roster button{min-height:40px;min-width:48px;padding:0 10px;border-radius:20px;font-size:15px;flex:none;font-variant-numeric:tabular-nums}
+.roster button.on{background:var(--blue);color:#fff}
+.co{margin-bottom:12px}
+.co .who{margin-bottom:8px}
+.co .chips button{font-size:14px;min-width:0;padding:0 6px}
+.co .chips button.on{background:var(--amber);color:#111}
+.empty{color:var(--dim);font-size:14px;margin-bottom:8px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0 0}
+.bt{display:flex;gap:8px;margin-top:8px}.bt input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--line);background:#0B0E14;color:inherit;font:17px ui-monospace,monospace;padding:0 10px}
+.bt button{height:44px;padding:0 16px}
+.bt.hide{display:none}
+</style></head>
+<body>
+<div class="top" id="top">
+  <div class="status" id="status"><i class="dot"></i><span id="conn">Connecting to the iPad…</span><button id="undo" onclick="cmd('c=undo')">Undo</button></div>
+  <div class="bt hide" id="bt"><input id="btcode" placeholder="Code from the iPad" autocapitalize="off" autocomplete="off" spellcheck="false"><button onclick="btConnect()">Connect</button></div>
+  <div class="bug">
+    <div class="side" id="bh"></div>
+    <div class="mid"><small id="per">1st</small><strong id="mini">20:00</strong></div>
+    <div class="side away" id="ba"></div>
+  </div>
+  <button class="goalkey" id="goalkey" onclick="cmd('c=goalKey')">GOAL</button>
+  <div class="gcard hide" id="gcard">
+    <div class="gh" id="gh">Goal</div>
+    <div class="gteams"><button id="gth" onclick="cmd('c=goalTeam&t=home')"></button><button id="gta" onclick="cmd('c=goalTeam&t=away')"></button></div>
+    <div class="gteams"><button id="gwrong" onclick="cmd('c=wrongTeam')">Wrong team</button><button class="nogoal" onclick="cmd('c=noGoal')">No goal</button></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-tab="score">Score</button><button data-tab="clock">Clock</button><button data-tab="pens">Penalties</button>
+  </div>
+</div>
+
+<section class="pane" id="score">
+  <h3>Goals</h3><div id="goals"></div>
+  <h3>Callouts <small>shown under the scoreboard</small></h3><div id="callouts"></div>
+</section>
+
+<section class="pane" id="clock">
+  <div class="big" id="time">20:00</div>
+  <button class="wide go" id="startstop" onclick="cmd('c=' + (s && s.running ? 'stopClock' : 'startClock'))">Start</button>
+  <h3>Shots</h3><div id="shots"></div>
+  <h3>Adjust clock</h3>
+  <div class="nudge"><label>Minutes</label><span></span><button onclick="adj(-60000)">−1</button><button onclick="adj(60000)">+1</button><span></span></div>
+  <div class="nudge"><label>Seconds</label><button onclick="adj(-5000)">−5</button><button onclick="adj(-1000)">−1</button><button onclick="adj(1000)">+1</button><button onclick="adj(5000)">+5</button></div>
+  <h3>Period <small>changing it resets the clock</small></h3>
+  <div class="chips" id="periods"></div>
+</section>
+
+<section class="pane" id="pens"></section>
+
+<script>
+const BT = true;   // true in the Bluetooth copy on GitHub Pages
+let K = new URLSearchParams(location.search).get('k') || (BT ? localStorage.getItem('rk') || '' : '');
+const PERIODS = ['1st', '2nd', '3rd', 'OT', 'OT2', 'SO'];
+let s = null, at = 0;
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+function fmt(ms) {
+  ms = Math.max(0, ms);
+  if (ms < 60000) return (Math.floor(ms / 100) / 10).toFixed(1);
+  const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+async function call(q) {
+  if (BT) { if (q.startsWith('cmd?')) btSend(q.slice(4)); return }   // state comes by itself over Bluetooth
+  try {
+    const r = await fetch(q + (q.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K), {cache: 'no-store'});
+    if (r.status === 403) { location.reload(); return }
+    if (!r.ok) throw 0;
+    got(await r.json());
+  } catch (e) { $('status').className = 'status off'; $('conn').textContent = 'Can’t reach the iPad. Retrying…' }
+}
+function got(j) {
+    const old = s;
+    s = j; at = performance.now();
+    if (old) {
+      for (const t of ['home', 'away']) {
+        if (s[t].score > old[t].score) openScorer(t);
+        else if (s[t].score < old[t].score) closeScorer(t);
+      }
+      if (s.goalOn && !old.goalOn) { closeScorer('home'); closeScorer('away') }   // picked on the iPad
+    }
+    $('status').className = 'status'; $('conn').textContent = s.home.name + ' vs ' + s.away.name;
+    render();
+}
+
+// ---- Bluetooth (Chrome on Android, Bluefy on iPhone) ----
+const SVC = '8e7f1a00-4c1b-4f6e-9d3a-2b7c5e0a1f10', CMD = '8e7f1a01-4c1b-4f6e-9d3a-2b7c5e0a1f10', ST = '8e7f1a02-4c1b-4f6e-9d3a-2b7c5e0a1f10';
+let btDev = null, btCmd = null, btBuf = [], btTries = 0;
+function btMsg(t, showBox) { $('status').className = 'status off'; $('conn').textContent = t; $('bt').classList.toggle('hide', !showBox) }
+async function btSend(q) {
+  if (!btCmd) { btMsg('Not connected. Tap Connect.', true); return }
+  const data = new TextEncoder().encode('k=' + K + '&' + q);
+  await (btCmd.writeValueWithResponse ? btCmd.writeValueWithResponse(data) : btCmd.writeValue(data));
+}
+async function btConnect() {
+  K = ($('btcode').value || K).replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (!K) { btMsg('Type the code shown on the iPad (Setup, Scoreboard, Bluetooth).', true); return }
+  try {
+    btDev = await navigator.bluetooth.requestDevice({filters: [{services: [SVC]}]});
+    btDev.addEventListener('gattserverdisconnected', btLost);
+    btTries = 0; await btSetup();
+  } catch (e) { btMsg('Not connected: ' + (e.message || e) + '. Tap Connect.', true) }
+}
+async function btSetup() {
+  const srv = await (await btDev.gatt.connect()).getPrimaryService(SVC);
+  const st = await srv.getCharacteristic(ST);
+  st.addEventListener('characteristicvaluechanged', e => {
+    const v = new Uint8Array(e.target.value.buffer.slice(e.target.value.byteOffset, e.target.value.byteOffset + e.target.value.byteLength));
+    btBuf.push(v.slice(1));
+    if (v[0] !== 0) return;
+    const all = new Uint8Array(btBuf.reduce((n, b) => n + b.length, 0)); let o = 0;
+    for (const b of btBuf) { all.set(b, o); o += b.length }
+    btBuf = [];
+    try { got(JSON.parse(new TextDecoder().decode(all))); localStorage.setItem('rk', K); $('bt').classList.add('hide') } catch (e) {}   // joined mid-message: wait for the next
+  });
+  await st.startNotifications();
+  btCmd = await srv.getCharacteristic(CMD);
+  try { await btSend('c=hello') } catch (e) { btCmd = null; localStorage.removeItem('rk'); btMsg('Wrong code. Check the code on the iPad.', true); btDev.gatt.disconnect(); return }
+  btTries = 0; btMsg('Connected. Loading…', false);
+}
+function btLost() {
+  btCmd = null; btBuf = [];
+  if (btTries++ < 5) { btMsg('Bluetooth lost. Reconnecting…', false); setTimeout(() => btSetup().catch(btLost), 2000) }
+  else btMsg('Bluetooth lost. Move closer to the iPad, then tap Connect.', true);
+}
+function cmd(q) { if (navigator.vibrate) navigator.vibrate(10); call('cmd?' + q) }
+function adj(ms) { cmd('c=adjust&ms=' + ms) }
+
+// Tabs, like UNO's control panel. The last one used is kept.
+function show(tab) {
+  for (const b of $('tabs').children) b.className = b.dataset.tab === tab ? 'on' : '';
+  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('hide', p.id !== tab);
+  try { localStorage.tab = tab } catch (e) {}
+}
+for (const b of $('tabs').children) b.onclick = () => show(b.dataset.tab);
+show(['score', 'clock', 'pens'].includes(localStorage.tab) ? localStorage.tab : 'score');
+
+// Everything with a button is built once and then only updated, so a tap never hits a replaced button.
+const badges = [];
+function badge(t) { const b = el('div', 'badge'); b.dataset.t = t; badges.push(b); return b }
+function drawBadges() {
+  for (const b of badges) {
+    const d = s[b.dataset.t], key = d.logo ? 'L' + d.name : d.name + d.color;
+    if (b.dataset.key === key) continue;
+    b.dataset.key = key; b.style.background = d.color; b.replaceChildren();
+    if (d.logo && !BT) { const i = el('img'); i.src = 'logo/' + b.dataset.t + '?k=' + encodeURIComponent(K) + '&v=' + encodeURIComponent(d.name); b.append(i) }
+    else b.textContent = d.name.slice(0, 3).toUpperCase();
+  }
+}
+
+const rows = {};
+function counterRow(box, t, field, up, down) {
+  const r = el('div', 'line'), who = el('div', 'who'), name = el('span');
+  who.append(badge(t), name);
+  const val = el('div', 'val'), minus = el('button', 'round soft', '−'), plus = el('button', 'round plus', '+');
+  minus.onclick = () => cmd('c=' + down + '&t=' + t); plus.onclick = () => cmd('c=' + up + '&t=' + t);
+  r.append(who, val, minus, plus); box.append(r);
+  rows[field + t] = {name, val, minus, field, t};
+}
+// Who scored: drops down under the team that just scored (from the phone or the iPad).
+// A roster chip shows the goal graphic at once; a typed number needs Show goal.
+const scUI = {};
+function scorerPanel(t) {
+  const box = el('div', 'scorer hide'), h = el('div', 'sch'), roster = el('div', 'roster'), row = el('div', 'add2');
+  const num = el('input'); num.inputMode = 'numeric'; num.maxLength = 2; num.placeholder = '#';
+  const ok = el('button', 'ok', 'Show goal'); ok.disabled = true;
+  const skip = el('button', null, 'Skip');
+  num.oninput = () => { num.value = num.value.replace(/\D/g, '').slice(0, 2); ok.disabled = !num.value };
+  ok.onclick = () => { if (num.value) pickScorer(t, num.value) };
+  skip.onclick = () => closeScorer(t);
+  row.append(num, ok, skip); box.append(h, roster, row);
+  scUI[t] = {box, h, roster, num, ok, rkey: ''};
+  return box;
+}
+function pickScorer(t, n) { cmd('c=scorer&t=' + t + '&n=' + n); closeScorer(t) }
+function openScorer(t) {
+  const u = scUI[t]; u.h.textContent = 'Who scored for ' + s[t].name + '?';
+  u.num.value = ''; u.ok.disabled = true; u.box.classList.remove('hide');
+}
+function closeScorer(t) { const u = scUI[t]; u.box.classList.add('hide'); u.num.blur() }
+for (const t of ['home', 'away']) { counterRow($('goals'), t, 'score', 'goal', 'unGoal'); $('goals').append(scorerPanel(t)) }
+for (const t of ['home', 'away']) counterRow($('shots'), t, 'shots', 'shot', 'unShot');
+$('bh').append(badge('home'), el('b')); $('ba').append(badge('away'), el('b'));
+
+// Callouts per team, like UNO: None, Empty net, Timeout, Delayed penalty. Tap the lit one again to clear it.
+const CALLOUTS = [['none', 'None'], ['emptyNet', 'Empty net'], ['timeout', 'Timeout'], ['delayed', 'Delayed pen.']];
+const coUI = {};
+for (const t of ['home', 'away']) {
+  const box = el('div', 'co'), who = el('div', 'who'), name = el('span'), chips = el('div', 'chips');
+  who.append(badge(t), name);
+  for (const [v, label] of CALLOUTS) {
+    const b = el('button', null, label); b.dataset.v = v;
+    b.onclick = () => cmd('c=callout&t=' + t + '&v=' + (s && s[t].callout === v && v !== 'none' ? 'none' : v));
+    chips.append(b);
+  }
+  box.append(who, chips); $('callouts').append(box);
+  coUI[t] = {name, chips};
+}
+
+PERIODS.forEach((p, i) => { const b = el('button', null, p); b.onclick = () => cmd('c=period&p=' + (i + 1)); $('periods').append(b) });
+
+// Penalties: one block per team, list then an add row (number, minutes, Add).
+const penUI = {};
+for (const t of ['home', 'away']) {
+  const box = el('div');
+  const h = el('h3'); const name = el('span'); h.append(name);
+  const list = el('div');
+  const add = el('div', 'add');
+  const num = el('input'); num.inputMode = 'numeric'; num.maxLength = 2; num.placeholder = '#';
+  const mins = el('select'); for (const m of [2, 4, 5, 10]) { const o = el('option', null, m + ' min'); o.value = m; mins.append(o) }
+  const ok = el('button', 'ok', 'Add'); ok.disabled = true;
+  num.oninput = () => { num.value = num.value.replace(/\D/g, '').slice(0, 2); ok.disabled = !num.value; markRoster(t) };
+  ok.onclick = () => { if (!num.value) return; cmd('c=penalty&t=' + t + '&n=' + num.value + '&m=' + mins.value); num.value = ''; ok.disabled = true; markRoster(t); num.blur() };
+  add.append(num, mins, ok);
+  const roster = el('div', 'roster');
+  box.append(h, list, add, roster);
+  if (t === 'home') box.append(el('hr'));
+  $('pens').append(box);
+  penUI[t] = {name, list, num, ok, roster, key: '', rkey: ''};
+}
+function markRoster(t) { const u = penUI[t]; for (const b of u.roster.children) b.className = b.textContent.split(' ')[0] === u.num.value ? 'on' : '' }
+
+function render() {
+  if (!s) return;
+  drawBadges();
+  $('top').classList.toggle('run', s.running); $('clock').classList.toggle('run', s.running);
+  $('bh').lastChild.textContent = s.home.score; $('ba').lastChild.textContent = s.away.score;
+  $('per').textContent = s.periodName;
+  $('undo').disabled = !s.canUndo;
+  // Fast goal card: team first, then the scorer panel opens from the score change.
+  const g = s.goal;
+  $('gcard').classList.toggle('hide', !g);
+  if (g) {
+    const picked = g.team !== '';
+    $('gh').textContent = picked ? 'Goal ' + s[g.team].name + ' · pick the scorer below' : 'Goal · clock stopped' + (g.marked ? ' · replay marked' : '') + ' · which team?';
+    $('gth').textContent = s.home.name; $('gta').textContent = s.away.name;
+    $('gth').style.background = s.home.color; $('gta').style.background = s.away.color;
+    $('gth').classList.toggle('hide', picked); $('gta').classList.toggle('hide', picked);
+    $('gwrong').classList.toggle('hide', !picked);
+  }
+  const ss = $('startstop'); ss.textContent = s.running ? 'Stop clock' : 'Start clock'; ss.className = 'wide ' + (s.running ? 'stop' : 'go');
+  [...$('periods').children].forEach((b, i) => b.className = s.period === i + 1 ? 'on' : '');
+  for (const t of ['home', 'away']) {
+    const u = coUI[t]; u.name.textContent = s[t].name;
+    for (const b of u.chips.children) b.className = (s[t].callout || 'none') === b.dataset.v ? 'on' : '';
+  }
+  for (const r of Object.values(rows)) {
+    const d = s[r.t]; r.name.textContent = d.name; r.val.textContent = d[r.field]; r.minus.disabled = d[r.field] === 0;
+  }
+  for (const t of ['home', 'away']) {
+    const u = penUI[t], mine = s.penalties.filter(p => p.team === t);
+    u.name.textContent = s[t].name;
+    const key = mine.map(p => p.id + p.waiting).join();
+    if (key !== u.key) {
+      u.key = key; u.list.replaceChildren();
+      if (!mine.length) u.list.append(el('div', 'empty', 'No penalties'));
+      for (const p of mine) {
+        const row = el('div', 'pen'), n = el('div', 'n', '#' + p.number); n.append(el('small', null, p.minutes + ' min'));
+        const left = el('span', 'left'); left.id = 'p' + p.id;
+        const del = el('button', 'del', '✕'); del.setAttribute('aria-label', 'Remove penalty'); del.onclick = () => cmd('c=removePenalty&id=' + p.id);
+        row.append(n, left, del); u.list.append(row);
+      }
+    }
+    for (const p of mine) { const e = $('p' + p.id); e.dataset.ms = p.ms; e.dataset.wait = p.waiting ? 1 : 0; if (p.waiting) e.textContent = 'waiting' }
+    const rkey = JSON.stringify(s[t].roster);
+    const sc = scUI[t];
+    if (rkey !== sc.rkey) {
+      sc.rkey = rkey; sc.roster.replaceChildren();
+      for (const pl of s[t].roster) {
+        const b = el('button', null, pl.n + (pl.name ? ' ' + pl.name.split(' ').pop() : ''));
+        b.onclick = () => pickScorer(t, pl.n);
+        sc.roster.append(b);
+      }
+    }
+    if (rkey !== u.rkey) {
+      u.rkey = rkey; u.roster.replaceChildren();
+      for (const pl of s[t].roster) {
+        const b = el('button', null, pl.n + (pl.name ? ' ' + pl.name.split(' ').pop() : ''));
+        b.onclick = () => { u.num.value = pl.n; u.ok.disabled = false; markRoster(t) };
+        u.roster.append(b);
+      }
+      markRoster(t);
+    }
+  }
+  tick();
+}
+function tick() {
+  if (!s) return;
+  const gone = s.running ? performance.now() - at : 0, txt = fmt(s.clockMs - gone);
+  $('time').textContent = txt; $('mini').textContent = txt;
+  for (const e of document.querySelectorAll('.pen .left')) if (e.dataset.wait === '0') e.textContent = fmt(e.dataset.ms - gone);
+}
+
+if (BT) {
+  $('btcode').value = K;
+  if (!navigator.bluetooth) btMsg('This browser has no Bluetooth. iPhone: open this page in the free Bluefy app. Android: use Chrome.', false);
+  else btMsg('Type the code from the iPad, then tap Connect.', true);
+} else call('state');
+setInterval(() => { if (!document.hidden) call('state') }, 1000);
+setInterval(tick, 100);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) call('state') });
+</script>
+</body></html>
