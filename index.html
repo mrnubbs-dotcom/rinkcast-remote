@@ -50,7 +50,6 @@ h3 small{color:var(--dim);font-weight:500;font-size:13px}
 .nudge{display:grid;grid-template-columns:84px repeat(4,1fr);align-items:center;gap:8px;margin-bottom:8px}
 .nudge label{color:var(--dim);font-weight:600}
 .wide{width:100%;min-height:60px;font-size:19px}
-.goalkey{width:100%;min-height:64px;margin-top:8px;background:var(--red);color:#fff;font-size:24px;font-weight:800;letter-spacing:2px}
 .gcard{margin-top:8px;padding:10px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--red)}
 .gcard.hide{display:none}
 .gh{font-weight:700;margin-bottom:8px}
@@ -100,7 +99,6 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0 0}
     <div class="mid"><small id="per">1st</small><strong id="mini">20:00</strong></div>
     <div class="side away" id="ba"></div>
   </div>
-  <button class="goalkey" id="goalkey" onclick="cmd('c=goalKey')">GOAL</button>
   <div class="gcard hide" id="gcard">
     <div class="gh" id="gh">Goal</div>
     <div class="gteams"><button id="gth" onclick="cmd('c=goalTeam&t=home')"></button><button id="gta" onclick="cmd('c=goalTeam&t=away')"></button></div>
@@ -260,7 +258,7 @@ function openScorer(t) {
   u.num.value = ''; u.ok.disabled = true; u.box.classList.remove('hide');
 }
 function closeScorer(t) { const u = scUI[t]; u.box.classList.add('hide'); u.num.blur() }
-for (const t of ['home', 'away']) { counterRow($('goals'), t, 'score', 'goal', 'unGoal'); $('goals').append(scorerPanel(t)) }
+for (const t of ['home', 'away']) { counterRow($('goals'), t, 'score', 'goalFor', 'unGoal'); $('goals').append(scorerPanel(t)) }
 for (const t of ['home', 'away']) counterRow($('shots'), t, 'shots', 'shot', 'unShot');
 $('bh').append(badge('home'), el('b')); $('ba').append(badge('away'), el('b'));
 
@@ -314,7 +312,7 @@ function render() {
   $('gcard').classList.toggle('hide', !g);
   if (g) {
     const picked = g.team !== '';
-    $('gh').textContent = picked ? 'Goal ' + s[g.team].name + ' · pick the scorer below' : 'Goal · clock stopped' + (g.marked ? ' · replay marked' : '') + ' · which team?';
+    $('gh').textContent = picked ? 'Goal ' + s[g.team].name + (g.marked ? ' · replay queued on the iPad' : '') + ' · pick the scorer below' : 'Goal · clock stopped' + (g.marked ? ' · replay marked' : '') + ' · which team?';
     $('gth').textContent = s.home.name; $('gta').textContent = s.away.name;
     $('gth').style.background = s.home.color; $('gta').style.background = s.away.color;
     $('gth').classList.toggle('hide', picked); $('gta').classList.toggle('hide', picked);
