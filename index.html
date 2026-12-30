@@ -247,12 +247,12 @@ function counterRow(box, t, field, up, down) {
   rows[field + t] = {name, val, minus, field, t};
 }
 // Who scored: drops down under the team that just scored (from the phone or the iPad).
-// A roster chip shows the goal graphic at once; a typed number needs Show goal.
+// The pick is sent to the iPad, which shows the goal graphic (after the replay).
 const scUI = {};
 function scorerPanel(t) {
   const box = el('div', 'scorer hide'), h = el('div', 'sch'), roster = el('div', 'roster'), row = el('div', 'add2');
   const num = el('input'); num.inputMode = 'numeric'; num.maxLength = 2; num.placeholder = '#';
-  const ok = el('button', 'ok', 'Show goal'); ok.disabled = true;
+  const ok = el('button', 'ok', 'Send to iPad'); ok.disabled = true;
   const skip = el('button', null, 'Skip');
   num.oninput = () => { num.value = num.value.replace(/\D/g, '').slice(0, 2); ok.disabled = !num.value };
   ok.onclick = () => { if (num.value) pickScorer(t, num.value) };
@@ -321,7 +321,7 @@ function render() {
   $('gcard').classList.toggle('hide', !g);
   if (g) {
     const picked = g.team !== '';
-    $('gh').textContent = picked ? 'Goal ' + s[g.team].name + (g.marked ? ' · replay queued on the iPad' : '') + ' · pick the scorer below' : 'Goal · clock stopped' + (g.marked ? ' · replay marked' : '') + ' · which team?';
+    $('gh').textContent = picked ? 'Goal ' + s[g.team].name + (g.marked ? ' · replay queued on the iPad' : '') + (s.queued ? ' · scorer ' + s.queued.label + ' sent to the iPad' : ' · pick the scorer below') : 'Goal · clock stopped' + (g.marked ? ' · replay marked' : '') + ' · which team?';
     $('gth').textContent = s.home.name; $('gta').textContent = s.away.name;
     $('gth').style.background = s.home.color; $('gta').style.background = s.away.color;
     $('gth').classList.toggle('hide', picked); $('gta').classList.toggle('hide', picked);
